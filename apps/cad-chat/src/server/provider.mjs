@@ -24,13 +24,28 @@ export function teamProvider(env = process.env) {
     : "claude";
 }
 
+// 固定走 Claude 的帳號(CADCHAT_CLAUDE_USERS,逗號分隔的帳號名;未設 = 沒有)。
+// 用途:服務帳號(例如另一個系統來要 3D 模型的 ee-bridge)不跟著團隊走 Codex,
+// 模型 / 強度照 CADCHAT_MODEL / CADCHAT_EFFORT。只認完整帳號名,不支援萬用字元;DEMO 身分不適用。
+export function claudePinnedUser(user, env = process.env) {
+  if (typeof user !== "string" || !user) return false;
+  return String(env.CADCHAT_CLAUDE_USERS || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .includes(user);
+}
+
 // 這個請求該用哪個代理(同步、不碰外部程序;登入狀態另由 pickProvider 把關)。
 //   無身分(本機桌面版) → 照 CADCHAT_PROVIDER,行為不變。
 //   DEMO 訪客           → CADCHAT_DEMO_PROVIDER=codex 且訂閱未到期(codexState)才是 Codex。
 //   團隊帳號            → CADCHAT_TEAM_PROVIDER=codex 且訂閱未到期才是 Codex;未設 = Claude。
+//   固定走 Claude 的帳號 → CADCHAT_CLAUDE_USERS 列到的帳號名一律 Claude(見 claudePinnedUser)。
+// user 可以是帳號名(字串)或只表示「有身分」的布林;布林認不出是哪個帳號,不會套用固定名單。
 export function providerFor({ user = false, demo = false } = {}) {
   if (!user && !demo)
     return process.env.CADCHAT_PROVIDER === "codex" ? "codex" : "claude";
+  if (!demo && claudePinnedUser(user)) return "claude";
   const wanted = demo ? demoProvider() : teamProvider();
   return wanted === "codex" && codexUsable().usable ? "codex" : "claude";
 }

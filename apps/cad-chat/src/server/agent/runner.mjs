@@ -143,7 +143,7 @@ export async function runTurn({ session, emit, message, imageBlocks = [], orch =
   session._locale = locale === "zh-Hans" ? "zh-Hans" : "zh-Hant";
   // 回合遙測:SDK 訊息逐則餵入(no-throw),finally 發 metrics 事件 + 落 metrics.jsonl。
   const usingCodex =
-    (provider ?? providerFor({ user: !!session.user, demo: isDemoUser(session.user) })) === "codex";
+    (provider ?? providerFor({ user: session.user || false, demo: isDemoUser(session.user) })) === "codex";
   const tm = usingCodex ? null : beginTurnMetrics(session, { variant: orch ? "orch" : "single" });
   const orchDebug = process.env.CADCHAT_ORCH_DEBUG === "1";
 

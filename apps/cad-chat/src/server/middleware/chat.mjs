@@ -54,7 +54,7 @@ export function chatMiddleware() {
     // 代理只在這裡決定一次,之後一路傳給 runTurn(runner 不再自己重算)。
     // 網站訪客選到 Codex 但 Codex 不能用(到期 / 沒登入)時,providerHealth 已改回 Claude。
     const remote = !!req.cadchat?.user || !!req.cadchat?.demo;
-    const auth = await providerHealth({ user: !!req.cadchat?.user, demo: !!req.cadchat?.demo });
+    const auth = await providerHealth({ user: req.cadchat?.user || false, demo: !!req.cadchat?.demo });
     let provider = auth.provider;
     if (!auth.agentReady) {
       sendJson(res, 503, { error: "agent_not_ready", warnings: auth.warnings });

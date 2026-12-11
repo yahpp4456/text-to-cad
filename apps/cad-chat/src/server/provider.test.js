@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { prepareHandoff, importHistory, remember } from "./handoff.mjs";
 import fs from "node:fs";
 import os from "node:os";
-import { acquireCodexSlot, CODEX_EFFORT, demoProvider, providerFor, resolveCodexMaxTurns, teamProvider } from "./provider.mjs";
+import { acquireCodexSlot, claudePinnedUser, CODEX_EFFORT, demoProvider, providerFor, resolveCodexMaxTurns, teamProvider } from "./provider.mjs";
 import { queryFiles } from "./agent/codexFiles.mjs";
 import { REPO_ROOT } from "./config.mjs";
 import path from "node:path";
@@ -32,7 +32,7 @@ test("legacy Claude resume, Codex → Claude → Codex uses latest work", () => 
 
 test("provider selection: desktop, team, demo", () => {
   function withProviderEnv(values, check) {
-    const keys = ["CADCHAT_PROVIDER", "CADCHAT_DEMO_PROVIDER", "CADCHAT_TEAM_PROVIDER", "CADCHAT_CODEX_STATE_FILE"];
+    const keys = ["CADCHAT_PROVIDER", "CADCHAT_DEMO_PROVIDER", "CADCHAT_TEAM_PROVIDER", "CADCHAT_CODEX_STATE_FILE", "CADCHAT_CLAUDE_USERS"];
     const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
     try {
       for (const key of keys) {
@@ -67,6 +67,22 @@ test("provider selection: desktop, team, demo", () => {
   withProviderEnv({ CADCHAT_TEAM_PROVIDER: "codex", CADCHAT_DEMO_PROVIDER: "codex" }, () => {
     assert.equal(providerFor({ user: true }), "codex");
     assert.equal(providerFor({ user: true, demo: true }), "codex");
+  });
+  // 固定走 Claude 的帳號(服務帳號):團隊走 Codex 時它仍是 Claude;只認完整帳號名,布林身分與 DEMO 不套用
+  withProviderEnv({ CADCHAT_TEAM_PROVIDER: "codex", CADCHAT_DEMO_PROVIDER: "codex", CADCHAT_CLAUDE_USERS: "ee-bridge, other" }, () => {
+    assert.equal(providerFor({ user: "ee-bridge" }), "claude");
+    assert.equal(providerFor({ user: "other" }), "claude");
+    assert.equal(providerFor({ user: "test" }), "codex");
+    assert.equal(providerFor({ user: "ee-bridge2" }), "codex");
+    assert.equal(providerFor({ user: true }), "codex");
+    assert.equal(providerFor({ user: "ee-bridge", demo: true }), "codex");
+    assert.equal(claudePinnedUser("ee-bridge"), true);
+    assert.equal(claudePinnedUser(""), false);
+    assert.equal(claudePinnedUser(true), false);
+  });
+  withProviderEnv({ CADCHAT_TEAM_PROVIDER: "codex" }, () => {
+    assert.equal(providerFor({ user: "ee-bridge" }), "codex");
+    assert.equal(claudePinnedUser("ee-bridge"), false);
   });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "codex-provider-"));
   try {
