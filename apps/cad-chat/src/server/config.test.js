@@ -7,7 +7,10 @@ import { test } from "node:test";
 
 import {
   agentEnv,
+  lessonEnv,
   loadEnvFile,
+  resolveLessonEffort,
+  sandboxEnv,
   resolveEffort,
   resolveThinking,
 } from "./config.mjs";
@@ -71,4 +74,23 @@ test("agentEnv:依 authMode 刪另一種憑證;dev 不設 CLAUDE_CONFIG_DIR", ()
   // dev(未設 CADCHAT_RUNTIME_ROOT)不注入 CLAUDE_CONFIG_DIR(零回歸;雙根部署的行為
   // 見 config.packaged.test.js)
   assert.ok(!("CLAUDE_CONFIG_DIR" in a));
+});
+
+test("教訓蒸餾:CADCHAT_LESSONS_API_KEY 只讓蒸餾走 API 金鑰;強度可單獨設", () => {
+  // 未設 → 與對話回合同一套認證(零回歸)
+  const same = lessonEnv({ CLAUDE_CODE_OAUTH_TOKEN: "t" });
+  assert.equal(same.CLAUDE_CODE_OAUTH_TOKEN, "t");
+  assert.ok(!("ANTHROPIC_API_KEY" in same));
+  // 設了 → 蒸餾用這把金鑰、不帶訂閱憑證;對話回合(agentEnv)不受影響
+  const base = { CLAUDE_CODE_OAUTH_TOKEN: "t", CADCHAT_LESSONS_API_KEY: "lk" };
+  const own = lessonEnv(base);
+  assert.equal(own.ANTHROPIC_API_KEY, "lk");
+  assert.ok(!("CLAUDE_CODE_OAUTH_TOKEN" in own));
+  assert.ok(!("CADCHAT_LESSONS_API_KEY" in own));
+  assert.equal(agentEnv(base).CLAUDE_CODE_OAUTH_TOKEN, "t");
+  // LLM 寫的產生器碼讀不到這把金鑰
+  assert.ok(!("CADCHAT_LESSONS_API_KEY" in sandboxEnv(base)));
+  assert.equal(resolveLessonEffort({}), null);
+  assert.equal(resolveLessonEffort({ CADCHAT_LESSONS_EFFORT: "Medium" }), "medium");
+  assert.equal(resolveLessonEffort({ CADCHAT_LESSONS_EFFORT: "ultra" }), null);
 });

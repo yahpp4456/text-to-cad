@@ -156,6 +156,23 @@ export function resolveLessonModel(env = process.env) {
   return m || resolveModel(env);
 }
 
+// 教訓蒸餾的推理強度(CADCHAT_LESSONS_EFFORT);未設 / 不合法 → null(不傳,交給模型預設)。
+export function resolveLessonEffort(env = process.env) {
+  const raw = String(env.CADCHAT_LESSONS_EFFORT || "").trim().toLowerCase();
+  return ["low", "medium", "high", "xhigh", "max"].includes(raw) ? raw : null;
+}
+
+// 教訓蒸餾用的環境:設了 CADCHAT_LESSONS_API_KEY → 蒸餾單獨走這把 API 金鑰(刪掉訂閱 OAuth),
+// 不影響對話回合的認證;未設 → 完全等同 agentEnv()。
+export function lessonEnv(env = process.env) {
+  const key = String(env.CADCHAT_LESSONS_API_KEY || "").trim();
+  if (!key) return agentEnv(env);
+  const cloned = agentEnv({ ...env, ANTHROPIC_API_KEY: key });
+  delete cloned.CLAUDE_CODE_OAUTH_TOKEN;
+  delete cloned.CADCHAT_LESSONS_API_KEY;
+  return cloned;
+}
+
 // 認證解析:雙模式。API key(產品路徑,Commercial Terms 按量計費)優先於
 // 訂閱 OAuth(訂閱者本人自用;Anthropic 條款禁止把訂閱憑證轉供第三方使用者)。
 export function resolveAuth(env = process.env) {
@@ -262,5 +279,6 @@ export function sandboxEnv(env = process.env) {
   const cloned = { ...env };
   delete cloned.ANTHROPIC_API_KEY;
   delete cloned.CLAUDE_CODE_OAUTH_TOKEN;
+  delete cloned.CADCHAT_LESSONS_API_KEY;
   return cloned;
 }

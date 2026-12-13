@@ -6,10 +6,11 @@ import { query } from "@anthropic-ai/claude-agent-sdk";
 
 import {
   REPO_ROOT,
-  agentEnv,
+  lessonEnv,
   lessonsEnabled,
   resolveAuth,
   resolveClaudeCliExe,
+  resolveLessonEffort,
   resolveLessonModel,
   resolveLessonThreshold,
 } from "./config.mjs";
@@ -117,12 +118,14 @@ async function defaultCallLlm(promptText) {
   timer.unref?.();
   try {
     const model = resolveLessonModel();
+    const effort = resolveLessonEffort();
     // 蒸餾也 spawn CLI,CLI 路徑與 runner 同規(CADCHAT_CLAUDE_CLI)
     const claudeCli = resolveClaudeCliExe();
     const q = query({
       prompt: promptText,
       options: {
         ...(model ? { model } : {}),
+        ...(effort ? { effort } : {}),
         ...(claudeCli ? { pathToClaudeCodeExecutable: claudeCli } : {}),
         cwd: REPO_ROOT,
         maxTurns: 1,
@@ -131,7 +134,7 @@ async function defaultCallLlm(promptText) {
         disallowedTools: DISALLOWED, // 與 runner 同紀律:非同步家族整個移除
         permissionMode: "default",
         abortController: abort,
-        env: agentEnv(),
+        env: lessonEnv(), // 可單獨走 CADCHAT_LESSONS_API_KEY
       },
     });
     let text = "";
