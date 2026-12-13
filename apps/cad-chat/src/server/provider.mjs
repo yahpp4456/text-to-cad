@@ -6,8 +6,18 @@ import { promisify } from "node:util";
 import { resolveAuth, resolveEffort, resolveModelFor } from "./config.mjs";
 import { codexUsable } from "./codexState.mjs";
 
-export const CODEX_MODEL = "gpt-6.2-astra";
-export const CODEX_EFFORT = "high";
+// Codex 模型 / 推理強度:預設 gpt-6.2-astra / high;部署端可用 CADCHAT_CODEX_MODEL、
+// CADCHAT_CODEX_EFFORT 覆寫(不合法的強度 → 預設)。啟動時讀一次,改了要重啟。
+const CODEX_EFFORTS = ["low", "medium", "high", "xhigh", "max", "ultra"];
+export function resolveCodexModel(env = process.env) {
+  return String(env.CADCHAT_CODEX_MODEL || "").trim() || "gpt-6.2-astra";
+}
+export function resolveCodexEffort(env = process.env) {
+  const raw = String(env.CADCHAT_CODEX_EFFORT || "").trim().toLowerCase();
+  return CODEX_EFFORTS.includes(raw) ? raw : "high";
+}
+export const CODEX_MODEL = resolveCodexModel();
+export const CODEX_EFFORT = resolveCodexEffort();
 
 // DEMO 訪客要不要走 Codex:CADCHAT_DEMO_PROVIDER=codex 才開(預設 Claude)。
 // 刻意不重用 CADCHAT_PROVIDER——那個旗標同時會開啟本機桌面模式(health / session-snapshot)。
