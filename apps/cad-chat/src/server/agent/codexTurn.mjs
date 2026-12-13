@@ -8,6 +8,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import {
   CODEX_MODEL,
   CODEX_EFFORT,
+  CODEX_SERVICE_TIER,
   codexBinary,
   codexEnv,
 } from "../provider.mjs";
@@ -133,6 +134,7 @@ export async function codexTurn({
       cwd,
       model: CODEX_MODEL,
       modelProvider: "openai",
+      ...(CODEX_SERVICE_TIER ? { serviceTier: CODEX_SERVICE_TIER } : {}),
       baseInstructions: instructions,
       sandbox: "read-only",
       approvalPolicy: "never",
@@ -190,9 +192,13 @@ export async function codexTurn({
         environments: [],
         model: CODEX_MODEL,
         effort: CODEX_EFFORT,
+        ...(CODEX_SERVICE_TIER ? { serviceTier: CODEX_SERVICE_TIER } : {}),
         input,
       },
     });
+    // 回合耗時與 token 用量:結束時記一行到 journal(比較模型 / 強度 / 服務層級用)
+    const turnStartedAt = Date.now();
+    let tokenUsage = null;
     for (;;) {
       const frame = await receive();
       if (frame.id === turnId && frame.error)
@@ -257,7 +263,11 @@ export async function codexTurn({
           emit("ai_delta", { text: p.delta });
         if (frame.method === "item/completed" && p.item.type === "agentMessage")
           emit("ai", { text: p.item.text });
+        if (frame.method === "thread/tokenUsage/updated") tokenUsage = p.tokenUsage;
         if (frame.method === "turn/completed") {
+          console.log(
+            `[codex-turn] session=${session.sessionId} thread=${thread.id} status=${p.turn.status} model=${CODEX_MODEL} effort=${CODEX_EFFORT} tier=${CODEX_SERVICE_TIER || "default"} ms=${Date.now() - turnStartedAt} usage=${JSON.stringify(tokenUsage)}`,
+          );
           if (p.turn.status !== "completed")
             throw new Error(p.turn.error?.message || "Codex 回合已中斷");
           return;

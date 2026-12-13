@@ -16,6 +16,11 @@ export function resolveCodexEffort(env = process.env) {
   const raw = String(env.CADCHAT_CODEX_EFFORT || "").trim().toLowerCase();
   return CODEX_EFFORTS.includes(raw) ? raw : "high";
 }
+// Codex 服務層級(CADCHAT_CODEX_SERVICE_TIER):未設 = 一般;"priority" = Fast(約 2 倍速、用量較高)。
+export function resolveCodexServiceTier(env = process.env) {
+  return String(env.CADCHAT_CODEX_SERVICE_TIER || "").trim() || null;
+}
+export const CODEX_SERVICE_TIER = resolveCodexServiceTier();
 export const CODEX_MODEL = resolveCodexModel();
 export const CODEX_EFFORT = resolveCodexEffort();
 

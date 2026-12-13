@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { prepareHandoff, importHistory, remember } from "./handoff.mjs";
 import fs from "node:fs";
 import os from "node:os";
-import { acquireCodexSlot, claudePinnedUser, CODEX_EFFORT, demoProvider, providerFor, resolveCodexEffort, resolveCodexMaxTurns, resolveCodexModel, teamProvider } from "./provider.mjs";
+import { acquireCodexSlot, claudePinnedUser, CODEX_EFFORT, demoProvider, providerFor, resolveCodexEffort, resolveCodexMaxTurns, resolveCodexModel, resolveCodexServiceTier, teamProvider } from "./provider.mjs";
 import { queryFiles } from "./agent/codexFiles.mjs";
 import { REPO_ROOT } from "./config.mjs";
 import path from "node:path";
@@ -55,6 +55,8 @@ test("provider selection: desktop, team, demo", () => {
     assert.equal(resolveCodexModel({ CADCHAT_CODEX_MODEL: " gpt-6.3-astra " }), "gpt-6.3-astra");
     assert.equal(resolveCodexEffort({ CADCHAT_CODEX_EFFORT: "Medium" }), "medium");
     assert.equal(resolveCodexEffort({ CADCHAT_CODEX_EFFORT: "turbo" }), "high");
+    assert.equal(resolveCodexServiceTier({}), null);
+    assert.equal(resolveCodexServiceTier({ CADCHAT_CODEX_SERVICE_TIER: " priority " }), "priority");
     assert.equal(providerFor({ user: true }), "claude");
     assert.equal(providerFor({ user: true, demo: true }), "claude");
   });
